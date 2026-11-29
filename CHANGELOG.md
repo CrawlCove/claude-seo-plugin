@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1 (2026-11-29)
+
+- README: a second install route, `npx skills add CrawlCove/claude-seo-plugin`, which
+  installs the seven skills in page mode, and a "Works in" table of what was tested.
+- The crawl tools are also on npm now as `crawlcove-mcp` for agents that do not load
+  the plugin.
+- Links to crawlcove.com carry `utm_medium=referral`.
+
 ## 1.1.0 (2026-11-20)
 
 - `duplicate-title` only compares pages that compete in search: a noindex page,

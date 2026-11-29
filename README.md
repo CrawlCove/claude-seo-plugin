@@ -1,4 +1,4 @@
-<a href="https://crawlcove.com/download?utm_source=github&utm_medium=readme&utm_campaign=claude-seo-plugin"><img src="https://raw.githubusercontent.com/CrawlCove/.github/main/banners/claude-seo-plugin.svg" width="1200" alt="claude-seo-plugin: Seven SEO skills for Claude Code backed by a real site crawl: audits, broken links, redirects, titles and fixes, from a chat." /></a>
+<a href="https://crawlcove.com/download?utm_source=claude-plugin&utm_medium=referral&utm_campaign=claude-seo-plugin"><img src="https://raw.githubusercontent.com/CrawlCove/.github/main/banners/claude-seo-plugin.svg" width="1200" alt="claude-seo-plugin: Seven SEO skills for Claude Code backed by a real site crawl: audits, broken links, redirects, titles and fixes, from a chat." /></a>
 
 # claude-seo-plugin
 
@@ -40,6 +40,28 @@ In Claude Code:
 ```
 
 The crawl tools start with the plugin; there is nothing else to install or configure. It is not listed in Anthropic's plugin directory yet, so the two commands above install it straight from this repository.
+
+In any other agent that reads skills, or to add only the skills to a project, use the [`skills`](https://skills.sh/) CLI:
+
+```sh
+npx skills add CrawlCove/claude-seo-plugin
+```
+
+That installs the seven skills and nothing else, so they run in page mode: Claude works from pages you paste or that it can fetch, and says how many it has seen. The crawl tools come with the Claude Code plugin above. Outside the plugin, add the same six tools from the [seo-mcp-server](https://github.com/CrawlCove/seo-mcp-server) package on npm:
+
+```sh
+npx -y crawlcove-mcp
+```
+
+The `skills` CLI is a third-party tool and counts installs for the skills.sh leaderboard. The plugin itself still sends nothing (see [What it runs and sends](#what-it-runs-and-sends)).
+
+### Works in
+
+Only what we have installed and checked ourselves.
+
+| Install route | Agent | Checked | Result |
+|---|---|---|---|
+| `npx skills add CrawlCove/claude-seo-plugin --skill '*' -a claude-code -y` | Claude Code, project scope | 29 Nov 2026, `skills` CLI in an empty folder | All seven skills found and copied to `.claude/skills/` |
 
 ## The skills
 
@@ -94,7 +116,7 @@ Node.js 18 or later on your PATH. Nothing else.
 
 ## Works with Crawl Cove
 
-[Crawl Cove](https://crawlcove.com/?utm_source=github&utm_medium=claude-seo-plugin) is a desktop SEO crawler. The crawler bundled here stops at 200 pages. For bigger sites, crawl history, Search Console data beside the crawl, or bulk fixes, use the desktop app: its Free plan covers 1 project and 1,000 URLs a crawl (£0). A JSON export from the app loads into this plugin with `load_export` and has no page cap.
+[Crawl Cove](https://crawlcove.com/?utm_source=claude-plugin&utm_medium=referral&utm_campaign=claude-seo-plugin) is a desktop SEO crawler. The crawler bundled here stops at 200 pages. For bigger sites, crawl history, Search Console data beside the crawl, or bulk fixes, use the desktop app: its Free plan covers 1 project and 1,000 URLs a crawl (£0). A JSON export from the app loads into this plugin with `load_export` and has no page cap.
 
 The plugin works without the app.
 

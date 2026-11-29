@@ -27,7 +27,7 @@ import {
 } from './dataset.mjs'
 
 export const SERVER_NAME = 'crawlcove'
-export const SERVER_VERSION = '1.1.0'
+export const SERVER_VERSION = '1.1.1'
 
 /** Hard ceiling on a live crawl. Bigger sites are what the desktop app is for. */
 export const MAX_LIVE_PAGES = 200
@@ -40,7 +40,7 @@ const MAX_EXPORT_BYTES = 256 * 1024 * 1024
 /** Longest single title or URL echoed in a list line. */
 const MAX_FIELD_CHARS = 300
 
-const DESKTOP_URL = 'https://crawlcove.com/?utm_source=claude-plugin&utm_medium=claude-seo-plugin'
+const DESKTOP_URL = 'https://crawlcove.com/?utm_source=claude-plugin&utm_medium=referral&utm_campaign=claude-seo-plugin'
 const NO_DATASET =
   'No crawl data loaded yet. Call crawl_site with a URL for a live crawl (up to ' +
   `${MAX_LIVE_PAGES} pages), or load_export with the path to a Crawl Cove desktop export or crawlcove-cli JSON file.`
