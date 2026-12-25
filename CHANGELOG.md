@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 (2026-12-25)
+
+- `ai-search-visibility`: recognises the section Cloudflare adds to a site's robots.txt,
+  explains the shared `__usage_ai-training` line and who reads it, and points to Search
+  Console's generative AI setting and its report with real clicks.
+
 ## 1.1.1 (2026-11-29)
 
 - README: a second install route, `npx skills add CrawlCove/claude-seo-plugin`, which
