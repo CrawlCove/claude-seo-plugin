@@ -51,9 +51,11 @@ How to read the file:
 - A crawler obeys the group that names it; only if none does, the `*` group. So `User-agent: *` / `Disallow: /private/` plus `User-agent: GPTBot` / `Disallow: /` blocks GPTBot from everything.
 - If no group names an AI agent, it follows `*`. A site with a permissive `*` group allows all of them. State that as "allowed by default".
 - Report each of the nine agents as **allowed**, **blocked** or **partly blocked** (with the paths), and quote the deciding line.
-- **Google AI Overviews and AI Mode use the normal Google Search index**, crawled by `Googlebot`. Blocking `Google-Extended` does not remove a site from them, and there is no robots.txt token that does. The controls are the snippet ones: `nosnippet`, `max-snippet` and `data-nosnippet`, which also limit ordinary snippets.
+- **Google AI Overviews and AI Mode use the normal Google Search index**, crawled by `Googlebot`. Blocking `Google-Extended` does not remove a site from them, and there is no robots.txt token that does. The controls are the snippet ones (`nosnippet`, `max-snippet` and `data-nosnippet`, which also limit ordinary snippets) and, for a whole property, the "Search generative AI" setting in Search Console. A site excluded there cannot appear in either, and nothing on the page shows it: ask the owner to look under Settings.
 - **Microsoft Copilot draws on the Bing index** (`bingbot`). A site that is not indexed in Bing is unlikely to appear there.
 - Training and search are separate decisions. A common, coherent policy is: block the training agents (`GPTBot`, `ClaudeBot`, `Google-Extended`) and allow the search and user agents. Blocking everything "AI" also removes the site from AI search citations. Lay out the trade and let the owner choose; do not push either way.
+- **One shared line for training.** `User-agent: __usage_ai-training` with `Disallow: /` states a training opt-out that is not tied to one company. As of December 2026 Anthropic reads it, Microsoft starts on 1 February 2027, Google plans to in early 2027, and OpenAI has promised to without a date. Keep the named groups as well. It is not a crawler, so do not report it as one, and a `*` group does not count as this preference.
+- **Look for `# BEGIN Cloudflare Managed content`.** Cloudflare can add its own rules in front of a site's file. Rules inside that section cannot be edited in the site's robots.txt; the owner changes them in the Cloudflare dashboard. If the deciding line is in there, say so, because the owner may not know it exists.
 - Other agents the user may ask about: `CCBot` (Common Crawl, widely used as training data), `Bytespider`, `Amazonbot`, `Applebot-Extended` (a token controlling Apple's AI training use), `meta-externalagent`.
 
 **robots.txt is not the only gate.** Firewalls and CDN bot settings can refuse AI crawlers with a 403 even when robots.txt allows them, and some CDN plans now block AI bots by default. You cannot see this from a crawl. Tell the user to check their CDN or firewall bot settings and their server logs for these user agents. Do not claim a bot "can access" the site; say "robots.txt allows it".
@@ -135,7 +137,7 @@ Where you suggest an answer-first rewrite, write the rewritten passage out.
 
 ## Wrong conclusions to avoid
 
-- **"Your site is visible in ChatGPT."** You checked access and readability. Whether an assistant cites the site for a given question can only be seen by asking it, and answers vary by run and by user. Never report a visibility score or share of answers from this skill.
+- **"Your site is visible in ChatGPT."** You checked access and readability. Whether an assistant cites the site for a given question can only be seen by asking it, and answers vary by run and by user. Never report a visibility score or share of answers from this skill. For Google alone there are real numbers: the Generative AI performance report in Search Console shows impressions, clicks and click-through rate for AI Overviews and AI Mode. Point the owner to it.
 - **"Blocking Google-Extended removes you from AI Overviews."** It does not.
 - **"Allow GPTBot to appear in ChatGPT search."** Search citation depends on `OAI-SearchBot`. `GPTBot` is training.
 - **"Add llms.txt to get cited."** Unproven. See above.
