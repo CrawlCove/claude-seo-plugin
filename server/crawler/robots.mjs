@@ -145,7 +145,9 @@ export function parseRobotsTxt(text) {
         }
       }
     }
-    lastWasUserAgent = field === 'user-agent'
+    // Only Allow and Disallow end a list of user agents (RFC 9309, 2.2.4).
+    if (field === 'user-agent') lastWasUserAgent = true
+    else if (field === 'allow' || field === 'disallow') lastWasUserAgent = false
   }
   return groups
 }

@@ -7,7 +7,8 @@
  *
  * A normalised page is:
  *   { url, finalUrl, statusCode, title, titleLength, metaDescription,
- *     metaLength, h1Count, canonical, robotsMeta, indexable, redirectHops,
+ *     metaLength, h1Count, canonical, robotsMeta, googlebotMeta, xRobotsTag,
+ *     indexable, redirectHops,
  *     fetchError, brokenInternalLinks, depth, wordCount, contentType }
  * brokenInternalLinks is null when the source has no link graph (desktop
  * export); depth, wordCount and contentType are null for crawls.
@@ -15,6 +16,8 @@
  * A dataset is { source, origin, loadedAt, pages, robotsBlocked, truncated }
  * with source one of 'desktop-export' | 'cli-result' | 'live-crawl'.
  */
+
+import { noindexSource } from './crawler/noindex.mjs'
 
 export const ISSUE_TYPES = [
   'broken-page',
@@ -39,7 +42,7 @@ export const ISSUE_DESCRIPTIONS = {
   'long-meta-description': 'Meta description longer than 160 characters',
   'missing-h1': 'No <h1> on a 200 HTML page',
   'multiple-h1': 'More than one <h1>',
-  noindex: 'The page carries a robots noindex directive',
+  noindex: 'A robots or googlebot meta tag, or the X-Robots-Tag header, says noindex',
   'redirect-chain': 'The URL went through 2 or more redirects',
   'missing-canonical': 'No <link rel="canonical"> on an indexable page'
 }
@@ -84,6 +87,8 @@ export function fromDesktopExport(data, origin, now = new Date()) {
       h1Count: num(p.h1Count),
       canonical: str(p.canonical),
       robotsMeta: str(p.robotsMeta),
+      googlebotMeta: str(p.googlebotMeta),
+      xRobotsTag: str(p.xRobotsTag),
       indexable: p.indexable === true,
       redirectHops: num(p.redirectHops) ?? 0,
       fetchError: str(p.fetchError),
@@ -113,6 +118,8 @@ export function fromCliResult(data, origin, source = 'cli-result', now = new Dat
       h1Count: num(p.h1Count),
       canonical: str(p.canonical),
       robotsMeta: str(p.robotsMeta),
+      googlebotMeta: str(p.googlebotMeta),
+      xRobotsTag: str(p.xRobotsTag),
       indexable: p.indexable === true,
       redirectHops: num(p.redirectHops) ?? 0,
       fetchError: str(p.fetchError),
@@ -151,7 +158,7 @@ export function isBrokenPage(p) {
 }
 
 export function isNoindex(p) {
-  return p.robotsMeta !== null && /noindex/i.test(p.robotsMeta)
+  return noindexSource(p) !== null
 }
 
 /**
@@ -212,7 +219,7 @@ export function findIssues(dataset, only) {
     }
     if (p.h1Count === 0) add('missing-h1', p.url, 'no <h1>')
     else if (p.h1Count !== null && p.h1Count > 1) add('multiple-h1', p.url, `${p.h1Count} <h1> elements`)
-    if (isNoindex(p)) add('noindex', p.url, `robots meta: ${p.robotsMeta}`)
+    if (isNoindex(p)) add('noindex', p.url, noindexSource(p))
     if (p.redirectHops >= 2) add('redirect-chain', p.url, `${p.redirectHops} hops → ${p.finalUrl}`)
     if (p.indexable && (p.canonical === null || p.canonical === '')) {
       add('missing-canonical', p.url, 'indexable page without a canonical')

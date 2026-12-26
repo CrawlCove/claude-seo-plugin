@@ -1,3 +1,5 @@
+import { noindexSource } from './noindex.mjs'
+
 /** A redirect chain is 2+ hops. A single redirect (old URL to its new home) is normal and not flagged. */
 const REDIRECT_CHAIN_MIN_HOPS = 2
 
@@ -14,7 +16,7 @@ export function summarizeChecks(result) {
       brokenLinks += 1
     }
     if (!page.title || page.title.trim() === '') missingTitles += 1
-    if (page.robotsMeta !== null && /noindex/.test(page.robotsMeta)) noindex += 1
+    if (noindexSource(page) !== null) noindex += 1
     if (page.redirectHops >= REDIRECT_CHAIN_MIN_HOPS) redirectChains += 1
   }
 

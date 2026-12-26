@@ -97,7 +97,7 @@ State these under "Not checked" so nobody reads a clean result as a clean bill o
 - **Parameter URLs.** `?sort=price` and `?page=2` are separate pages to the crawler. Duplicate titles across them point to a canonical or parameter-handling fix, not to rewriting titles one by one.
 - **"Skipped per robots.txt" is about this crawler's rules** (the `crawlcove-cli` group, else `*`). Googlebot may have a different group. Fetch `/robots.txt` and read it before saying Google is blocked.
 - **A robots.txt failure blocks the crawl.** If robots.txt returns a 5xx or cannot be fetched, the crawler treats the site as closed, as Google does. Report the robots.txt status as the finding.
-- **Indexable here means "200 and no meta noindex".** A page can still be kept out of the index by an `X-Robots-Tag` header, a canonical pointing elsewhere, or a robots.txt block. Never write "Google has indexed N pages" from a crawl.
+- **Indexable here means "200 and no noindex"** (meta tags and the `X-Robots-Tag` header). A page can still be kept out of the index by a canonical pointing elsewhere, or a robots.txt block. Never write "Google has indexed N pages" from a crawl.
 - **Site-wide percentages from a truncated crawl.** Say "41 of the 200 pages crawled", never "20% of the site".
 - **A 403 or 429 on many pages** usually means the site's firewall or rate limit stopped the crawler, not that the pages are broken for visitors. Say so and suggest a smaller `maxPages` or an allow-list entry for the `crawlcove-cli` user agent.
 

@@ -13,6 +13,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 import { crawlSite, DEFAULT_CRAWL_OPTIONS, SeedBlockedByRobotsError } from './crawler/crawl.mjs'
+import { noindexSource } from './crawler/noindex.mjs'
 import {
   countIssues,
   describe,
@@ -27,7 +28,7 @@ import {
 } from './dataset.mjs'
 
 export const SERVER_NAME = 'crawlcove'
-export const SERVER_VERSION = '1.1.3'
+export const SERVER_VERSION = '1.1.4'
 
 /** Hard ceiling on a live crawl. Bigger sites are what the desktop app is for. */
 export const MAX_LIVE_PAGES = 200
@@ -434,7 +435,7 @@ export function createTools(opts = {}) {
         `URL: ${page.url}`,
         page.finalUrl && page.finalUrl !== page.url ? `Final URL: ${page.finalUrl} (${page.redirectHops} redirect hop(s))` : null,
         `Status: ${page.statusCode ?? 'none'}${page.fetchError ? ` (fetch error: ${page.fetchError})` : ''}`,
-        `Indexable: ${page.indexable ? 'yes' : 'no'}${page.robotsMeta ? ` (robots meta: ${page.robotsMeta})` : ''}`,
+        `Indexable: ${page.indexable ? 'yes' : 'no'}${noindexSource(page) ? ` (${noindexSource(page)})` : page.robotsMeta ? ` (robots meta: ${page.robotsMeta})` : ''}`,
         `Title: ${page.title ?? '(none)'}${page.titleLength !== null ? ` [${page.titleLength} chars]` : ''}`,
         `Meta description: ${page.metaDescription ?? '(none)'}${page.metaLength !== null ? ` [${page.metaLength} chars]` : ''}`,
         `H1 count: ${page.h1Count ?? 'n/a'}`,

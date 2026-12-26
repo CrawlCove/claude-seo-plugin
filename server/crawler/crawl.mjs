@@ -6,6 +6,7 @@
 
 import { summarizeChecks } from './checks.mjs'
 import { fetchPage } from './fetchPage.mjs'
+import { noindexSource } from './noindex.mjs'
 import { parseHtml } from './parseHtml.mjs'
 import { loadRobots, ROBOTS_IGNORED } from './robots.mjs'
 
@@ -154,6 +155,8 @@ async function fetchOne(url, opts) {
         h1Count: null,
         canonical: null,
         robotsMeta: null,
+        googlebotMeta: null,
+        xRobotsTag: null,
         indexable: false,
         brokenInternalLinks: []
       },
@@ -162,7 +165,7 @@ async function fetchOne(url, opts) {
   }
 
   const parsed = parseHtml(raw.body, raw.finalUrl)
-  const isNoindex = parsed.robotsMeta !== null && /noindex/.test(parsed.robotsMeta)
+  const directives = { robotsMeta: parsed.robotsMeta, googlebotMeta: parsed.googlebotMeta, xRobotsTag: raw.xRobotsTag ?? null }
   return {
     page: {
       url,
@@ -176,8 +179,8 @@ async function fetchOne(url, opts) {
       metaLength: parsed.metaDescription?.length ?? null,
       h1Count: parsed.h1Count,
       canonical: parsed.canonical,
-      robotsMeta: parsed.robotsMeta,
-      indexable: raw.statusCode === 200 && !isNoindex,
+      ...directives,
+      indexable: raw.statusCode === 200 && noindexSource(directives) === null,
       brokenInternalLinks: []
     },
     internalLinks: parsed.links
