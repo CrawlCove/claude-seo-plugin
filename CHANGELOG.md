@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 (2026-12-26)
+
+- `crawl_site`: a start address that redirects to the same site under another spelling
+  (`https://example.com` to `https://www.example.com`) is crawled there. It used to check
+  one page and report no problems. A redirect to another site, such as a login service, is
+  still not followed, and the answer now says so.
+
 ## 1.1.2 (2026-12-25)
 
 - `ai-search-visibility`: recognises the section Cloudflare adds to a site's robots.txt,

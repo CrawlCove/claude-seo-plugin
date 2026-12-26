@@ -41,14 +41,26 @@ export const DEFAULT_CRAWL_OPTIONS = {
 }
 
 /**
+ * Whether two addresses are the same site under another spelling: http or
+ * https, with or without www, or another port. Anywhere else is another site
+ * (a login service, a parked domain) that nobody asked to crawl.
+ */
+export function isSameSite(a, b) {
+  const host = (url) => new URL(url).hostname.replace(/^www\./, '')
+  return host(a) === host(b)
+}
+
+/**
  * Crawl `seedUrl`, following only same-origin links, breadth-first, up to
- * `opts.maxPages`. robots.txt is fetched first and a disallowed URL is never
+ * `opts.maxPages`. A start address that redirects to the same site under
+ * another spelling (example.com to https://www.example.com) is crawled there. robots.txt is fetched first and a disallowed URL is never
  * fetched (it is listed in `robotsBlocked` instead) unless `opts.ignoreRobots`.
  * Throws SeedBlockedByRobotsError when the seed itself is disallowed.
  */
 export async function crawlSite(seedUrl, opts) {
-  const origin = new URL(seedUrl).origin
-  const robots = opts.ignoreRobots ? ROBOTS_IGNORED : await loadRobots(origin, opts)
+  let origin = new URL(seedUrl).origin
+  let robots = opts.ignoreRobots ? ROBOTS_IGNORED : await loadRobots(origin, opts)
+  let redirectedOffSite = null
   if (!robots.isAllowed(seedUrl)) throw new SeedBlockedByRobotsError(seedUrl)
 
   const visited = new Set([seedUrl])
@@ -61,6 +73,19 @@ export async function crawlSite(seedUrl, opts) {
     const batchSize = Math.min(opts.concurrency, opts.maxPages - records.length)
     const batch = queue.splice(0, batchSize)
     const results = await Promise.all(batch.map((url) => fetchOne(url, opts)))
+
+    // The first batch is the start address on its own.
+    const landed = records.length === 0 ? results[0].page.finalUrl : null
+    if (landed !== null && !isSameOrigin(landed, origin)) {
+      if (isSameSite(landed, seedUrl)) {
+        origin = new URL(landed).origin
+        if (!opts.ignoreRobots) robots = await loadRobots(origin, opts)
+        if (!robots.isAllowed(landed)) throw new SeedBlockedByRobotsError(landed)
+        visited.add(landed)
+      } else {
+        redirectedOffSite = landed
+      }
+    }
 
     for (const record of results) {
       records.push(record)
@@ -87,6 +112,8 @@ export async function crawlSite(seedUrl, opts) {
 
   return {
     seedUrl,
+    siteOrigin: origin,
+    redirectedOffSite,
     crawledAt: opts.now().toISOString(),
     maxPages: opts.maxPages,
     pageCount: pages.length,
