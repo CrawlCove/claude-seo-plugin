@@ -142,14 +142,15 @@ export function scanTags(html, onTag, onClose) {
 
 /**
  * Parse `html` (fetched from `baseUrl`). Returns
- * { title, metaDescription, h1Count, canonical, robotsMeta, links }
+ * { title, metaDescription, h1Count, canonical, robotsMeta, googlebotMeta, links }
  * where links are absolute URLs, deduped, resolved against baseUrl.
  */
 export function parseHtml(html, baseUrl) {
   let titleText = null
   let description
   let canonicalHref
-  let robots
+  const robots = []
+  const googlebot = []
   let h1Count = 0
   let svgDepth = 0
   const links = new Set()
@@ -166,9 +167,11 @@ export function parseHtml(html, baseUrl) {
         break
       case 'meta': {
         const metaName = (attrs.name ?? '').toLowerCase()
-        // Only the first of each is read, whether or not it has content.
+        // Only the first description is read, whether or not it has content.
         if (metaName === 'description' && description === undefined) description = attrs.content ?? null
-        if (metaName === 'robots' && robots === undefined) robots = attrs.content ?? null
+        // Google combines every robots and googlebot tag on the page.
+        if (metaName === 'robots' && attrs.content?.trim()) robots.push(attrs.content.trim())
+        if (metaName === 'googlebot' && attrs.content?.trim()) googlebot.push(attrs.content.trim())
         break
       }
       case 'link':
@@ -195,7 +198,8 @@ export function parseHtml(html, baseUrl) {
     metaDescription: description?.trim() || null,
     h1Count,
     canonical: canonicalHref ? resolveUrl(canonicalHref, baseUrl) : null,
-    robotsMeta: robots?.trim().toLowerCase() || null,
+    robotsMeta: robots.join(', ').toLowerCase() || null,
+    googlebotMeta: googlebot.join(', ').toLowerCase() || null,
     links: [...links]
   }
 }

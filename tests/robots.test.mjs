@@ -118,6 +118,11 @@ describe('robots.txt rules', () => {
     assert.equal(allowed(txt, '/three'), true)
   })
 
+  it('does not end a group at a Crawl-delay or Sitemap line', () => {
+    const rules = parseRobotsTxt('User-agent: *\nCrawl-delay: 5\nSitemap: https://a.test/s.xml\n\nUser-agent: OtherBot\nDisallow: /x/\n')
+    assert.equal(isAllowedByRules(rules, 'https://a.test/x/', 'crawlcove-cli/1'), false)
+  })
+
   it('reads comments, CRLF, an empty Disallow and unknown fields without tripping', () => {
     const txt = '# hello\r\nUser-agent: * # everyone\r\nCrawl-delay: 5\r\nDisallow:\r\nSitemap: https://acme.test/s.xml\r\nDisallow: /tmp # scratch\r\n'
     assert.equal(allowed(txt, '/'), true)

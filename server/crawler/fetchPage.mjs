@@ -93,6 +93,7 @@ export async function fetchPage(url, opts) {
       redirectHops: hops,
       fetchError: null,
       contentType,
+      xRobotsTag: res.headers.get('x-robots-tag'),
       body
     }
   }

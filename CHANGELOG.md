@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.4 (2026-12-26)
+
+- `crawl_site` and `get_issues` find a noindex in any robots tag on the page, in a `googlebot`
+  tag, in the `X-Robots-Tag` header and as `none`, and say which one it was. Before, only the
+  first robots tag counted. A header rule for another crawler (`otherbot: noindex`) does not.
+- A `Crawl-delay` or `Sitemap` line between two `User-agent` lines in robots.txt no longer
+  ends the group, as RFC 9309 says.
+
 ## 1.1.3 (2026-12-26)
 
 - `crawl_site`: a start address that redirects to the same site under another spelling

@@ -55,7 +55,7 @@ State the mode in your first line.
 - All four host variants (`http`/`https`, `www`/bare) must end at one origin in a single hop. The crawler stays on one origin, so test the other three yourself with a fetch or `curl -sI`.
 
 **Noindex**
-- The crawl reads `<meta name="robots">` in the HTML. It does not read the `X-Robots-Tag` response header or a `googlebot`-specific meta tag. If a page is reported indexable but the user says Google reports "Excluded by noindex", check the header: `curl -sI <url>`.
+- The crawl reads every `robots` and `googlebot` meta tag and the `X-Robots-Tag` response header, and the issue says which one it was. A crawl export from another tool may lack the header. If a page is reported indexable but the user says Google reports "Excluded by noindex", check it: `curl -sI <url>`.
 - A noindex page that stays noindexed for a long time ends up with its links not followed either.
 
 **Canonicals**
@@ -100,7 +100,7 @@ Evidence is the observed value: the status code, the robots meta string, the can
 
 ## Wrong conclusions to avoid
 
-- "Indexable" in the tool output means HTTP 200 with no meta noindex. It is not "indexed". Only Search Console's URL Inspection or Pages report says what Google has indexed.
+- "Indexable" in the tool output means HTTP 200 with no noindex in a meta tag or the response header. It is not "indexed". Only Search Console's URL Inspection or Pages report says what Google has indexed.
 - "Crawled - currently not indexed" in Search Console is usually a content quality or duplication judgement, not a technical block. If the chain above is clean for that URL, say that and stop looking for a technical cause.
 - A URL skipped per robots.txt was blocked for this crawler's group (`crawlcove-cli`, else `*`). Read the file before saying Googlebot is blocked.
 - A redirecting URL carries its destination's tags in the crawl data. Do not report a canonical or noindex "on" a redirecting URL; report it on the final URL.

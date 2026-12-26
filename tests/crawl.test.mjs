@@ -28,6 +28,24 @@ describe('crawlSite', () => {
     assert.deepEqual(result.pages.map((p) => p.url), [base + '/', base + '/about', base + '/contact'])
   })
 
+  it('finds a noindex in any robots tag, a googlebot tag and the header', async () => {
+    const html = (head) => `<html><head><title>x</title>${head}</head><body></body></html>`
+    const pages = {
+      '/second': { body: html('<meta name="robots" content="index"><meta name="robots" content="noindex">') },
+      '/google': { body: html('<meta name="googlebot" content="noindex">') },
+      '/none': { body: html('<meta name="robots" content="none">') },
+      '/header': { body: html(''), headers: { 'content-type': 'text/html', 'x-robots-tag': 'noindex' } },
+      '/picture': { body: html('<meta name="robots" content="max-image-preview: none">') },
+      '/other': { body: html(''), headers: { 'content-type': 'text/html', 'x-robots-tag': 'otherbot: noindex, nofollow' } }
+    }
+    server = new FixtureServer({ '/': { body: Object.keys(pages).map((p) => `<a href="${p}">x</a>`).join('') }, ...pages })
+    const base = await server.listen()
+    const result = await crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, maxPages: 100, now: NOW })
+    const hidden = result.pages.filter((p) => p.statusCode === 200 && !p.indexable).map((p) => p.url.slice(base.length))
+    assert.deepEqual(hidden.sort(), ['/google', '/header', '/none', '/second'])
+    assert.equal(result.summary.noindex, 4)
+  })
+
   it('never follows a link to another origin', async () => {
     server = new FixtureServer({
       '/': { body: '<html><body><a href="https://elsewhere.test/page">Away</a></body></html>' }
