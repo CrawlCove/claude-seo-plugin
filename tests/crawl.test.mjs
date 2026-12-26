@@ -145,4 +145,37 @@ describe('crawlSite', () => {
     assert.equal(DEFAULT_CRAWL_OPTIONS.concurrency, 4)
     assert.ok(server.requests.every((r) => r.userAgent === DEFAULT_USER_AGENT))
   })
+
+  it('crawls the site its start address redirects to, reading that robots.txt', async () => {
+    server = new FixtureServer({
+      '/': { body: '<html><body><a href="/">Home</a><a href="/about">About</a><a href="/private">Private</a></body></html>' },
+      '/about': { body: '<html><body>About</body></html>' },
+      '/robots.txt': { headers: TXT, body: 'User-agent: *\nDisallow: /private' }
+    })
+    const base = await server.listen()
+    const typed = new FixtureServer({ '/': { status: 301, headers: { location: base + '/' } } })
+    const start = await typed.listen()
+    try {
+      const result = await crawlSite(start + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+      assert.equal(result.siteOrigin, base)
+      assert.deepEqual(result.pages.map((p) => p.url), [start + '/', base + '/about'])
+      assert.deepEqual(result.robotsBlocked, [base + '/private'])
+    } finally {
+      await typed.close()
+    }
+  })
+
+  it('does not crawl another site its start address redirects to, and says where it went', async () => {
+    server = new FixtureServer({ '/login': { body: '<html><body><a href="/help">Help</a></body></html>' } })
+    const elsewhere = (await server.listen()).replace('127.0.0.1', 'localhost')
+    const typed = new FixtureServer({ '/': { status: 302, headers: { location: elsewhere + '/login' } } })
+    const start = await typed.listen()
+    try {
+      const result = await crawlSite(start + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+      assert.equal(result.pageCount, 1)
+      assert.equal(result.redirectedOffSite, elsewhere + '/login')
+    } finally {
+      await typed.close()
+    }
+  })
 })
