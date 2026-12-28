@@ -18,6 +18,7 @@
  */
 
 import { noindexSource } from './crawler/noindex.mjs'
+import { isRefused } from './crawler/checks.mjs'
 
 export const ISSUE_TYPES = [
   'broken-page',
@@ -157,6 +158,18 @@ export function isBrokenPage(p) {
   return p.fetchError !== null || (p.statusCode !== null && p.statusCode >= 400)
 }
 
+/**
+ * Why the page did not load. A 401, 403, 418 or 429 is an answer to the crawler, not about the
+ * page: say so, or "HTTP 403" reads as a dead page. The same words as seo-mcp-server.
+ */
+function failureOf(p) {
+  if (p.fetchError !== null) return p.fetchError
+  if (p.statusCode === null) return 'unknown'
+  return isRefused(p)
+    ? `HTTP ${p.statusCode}: the site refused the crawler, so this page was not checked. It may work in a browser`
+    : `HTTP ${p.statusCode}`
+}
+
 export function isNoindex(p) {
   return noindexSource(p) !== null
 }
@@ -200,7 +213,7 @@ export function findIssues(dataset, only) {
 
   for (const p of pages) {
     if (isBrokenPage(p)) {
-      add('broken-page', p.url, p.fetchError ?? `HTTP ${p.statusCode}`)
+      add('broken-page', p.url, failureOf(p))
       continue // the remaining checks are meaningless on a page that did not load
     }
     if (!okHtml(p)) continue // redirects that were not followed, non-200s without a body
@@ -257,7 +270,7 @@ export function findPage(dataset, url) {
 export function listBrokenLinks(dataset) {
   if (dataset.pages.some((p) => p.brokenInternalLinks === null)) return null
   const detailOf = new Map(
-    dataset.pages.map((p) => [p.url, p.fetchError ?? (p.statusCode !== null ? `HTTP ${p.statusCode}` : 'unknown')])
+    dataset.pages.map((p) => [p.url, failureOf(p)])
   )
   const out = []
   for (const p of dataset.pages) {

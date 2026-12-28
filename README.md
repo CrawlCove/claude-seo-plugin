@@ -108,7 +108,7 @@ Chat on claude.ai does not run a plugin's local MCP server, so there the skills 
 - That process makes network requests only when Claude calls `crawl_site`. It fetches the site you asked it to crawl and that site's `robots.txt`, from your machine and your IP address. It stays on the site's origin when following links. If a page on the site redirects to another address, it follows the redirect to record where it ends.
 - It reads a file only when Claude calls `load_export` with a path, and it reads only that file.
 - No telemetry, no account, no API key. Nothing is sent to Crawl Cove or to any third party. Crawl results stay in the process's memory and go to Claude as tool results, and are gone when the process exits.
-- As a crawler it identifies itself as `crawlcove-cli/1.1.4 (+https://crawlcove.com/open-source/crawlcove-cli)`, obeys `robots.txt` (a `User-agent: crawlcove-cli` group, else `*`), makes at most 4 requests at a time and stops at 200 pages. `ignoreRobots` is off unless you ask for it, and is meant for sites you own.
+- As a crawler it identifies itself as `crawlcove-cli/1.1.5 (+https://crawlcove.com/open-source/crawlcove-cli)`, obeys `robots.txt` (a `User-agent: crawlcove-cli` group, else `*`), makes at most 4 requests at a time and stops at 200 pages. `ignoreRobots` is off unless you ask for it, and is meant for sites you own.
 
 ## Requirements
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.5 (2026-12-28)
+
+The crawler catches up with [seo-crawler-cli](https://github.com/CrawlCove/seo-crawler-cli) 1.2.9.
+
+- No language is asked for. Node adds `accept-language: *` to every request, and some sites cannot
+  read it: rhs.org.uk answered 404 on every page, so its working links were reported as broken.
+- A page that gives no answer is asked once more, on its own, before links to it count as broken.
+- A page that answers 401, 403, 418 or 429 refused the crawler. It says so, and links to it are not broken.
+- A dead link counts once in the crawl summary. It counted twice, on the linking page and on its own.
+- An error page, PDF or image is not counted as missing a title.
+- Titles and descriptions on pages in Shift_JIS, ISO-8859-1 and other encodings read correctly.
+- A server that sends headers and then stalls no longer holds up the crawl.
+
 ## 1.1.4 (2026-12-26)
 
 - `crawl_site` and `get_issues` find a noindex in any robots tag on the page, in a `googlebot`
