@@ -230,4 +230,13 @@ describe('crawlSite', () => {
       await typed.close()
     }
   })
+
+  it('says when its start address redirects to a sign-in page of the same site', async () => {
+    server = new FixtureServer({ '/': { status: 302, headers: { location: '/password' } }, '/password': { body: '<html><body>Opening soon</body></html>' } })
+    const base = await server.listen()
+    const locked = await crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    assert.equal(locked.redirectedToSignIn, base + '/password')
+    const asked = await crawlSite(base + '/password', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    assert.equal(asked.redirectedToSignIn, null)
+  })
 })

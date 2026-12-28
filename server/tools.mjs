@@ -28,7 +28,7 @@ import {
 } from './dataset.mjs'
 
 export const SERVER_NAME = 'crawlcove'
-export const SERVER_VERSION = '1.1.5'
+export const SERVER_VERSION = '1.1.6'
 
 /** Hard ceiling on a live crawl. Bigger sites are what the desktop app is for. */
 export const MAX_LIVE_PAGES = 200
@@ -328,6 +328,7 @@ export function createTools(opts = {}) {
       const url = start.toString()
       let dataset
       let offSite = null
+      let signIn = null
       try {
         const result = await crawl(url, {
           ...DEFAULT_CRAWL_OPTIONS,
@@ -335,6 +336,7 @@ export function createTools(opts = {}) {
           ignoreRobots: ignoreRobots ?? false
         })
         offSite = result.redirectedOffSite ?? null
+        signIn = result.redirectedToSignIn ?? null
         dataset = fromCliResult(result, url, 'live-crawl', now())
       } catch (err) {
         if (err instanceof SeedBlockedByRobotsError) {
@@ -352,6 +354,12 @@ export function createTools(opts = {}) {
         lines.push(
           '',
           `${clip(url)} redirects to another site, ${clip(offSite)}, so only that one page was checked. To crawl that site, call again with its address.`
+        )
+      }
+      if (signIn !== null) {
+        lines.push(
+          '',
+          `${clip(url)} sent the crawler to a sign-in page, ${clip(signIn.split(/[?#]/)[0])}, so the pages behind it were not checked and these counts say nothing about them.`
         )
       }
       if (dataset.robotsBlocked.length > 0) {

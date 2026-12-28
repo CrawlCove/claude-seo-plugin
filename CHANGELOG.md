@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.6 (2026-12-28)
+
+- A site that sends the crawler to its own sign-in page, or a locked shop's `/password`, is no longer reported as
+  one page with nothing wrong. The answer names the sign-in page and says the pages behind it were not checked.
+
 ## 1.1.5 (2026-12-28)
 
 The crawler catches up with [seo-crawler-cli](https://github.com/CrawlCove/seo-crawler-cli) 1.2.9.

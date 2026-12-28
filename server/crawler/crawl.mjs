@@ -20,7 +20,7 @@ export class SeedBlockedByRobotsError extends Error {
 }
 
 /** The crawlcove-cli release this crawler was ported from. */
-export const CRAWLER_VERSION = '1.1.5'
+export const CRAWLER_VERSION = '1.1.6'
 
 /**
  * The same user agent crawlcove-cli sends. The product token `crawlcove-cli`
@@ -51,6 +51,13 @@ export function isSameSite(a, b) {
   return host(a) === host(b)
 }
 
+const SIGN_IN_PATH = /(^|\/)(password|log-?in|sign-?in|sso|wp-login|auth|authenticate)(\.\w+)?(\/|$)/i
+
+/** A locked site sends every address to one of these. Shopify's is /password. */
+export function isSignInPage(url) {
+  return SIGN_IN_PATH.test(new URL(url).pathname)
+}
+
 /**
  * Crawl `seedUrl`, following only same-origin links, breadth-first, up to
  * `opts.maxPages`. A start address that redirects to the same site under
@@ -62,6 +69,7 @@ export async function crawlSite(seedUrl, opts) {
   let origin = new URL(seedUrl).origin
   let robots = opts.ignoreRobots ? ROBOTS_IGNORED : await loadRobots(origin, opts)
   let redirectedOffSite = null
+  let redirectedToSignIn = null
   if (!robots.isAllowed(seedUrl)) throw new SeedBlockedByRobotsError(seedUrl)
 
   const visited = new Set([seedUrl])
@@ -86,6 +94,9 @@ export async function crawlSite(seedUrl, opts) {
       } else {
         redirectedOffSite = landed
       }
+    }
+    if (landed !== null && redirectedOffSite === null && isSignInPage(landed) && !isSignInPage(seedUrl)) {
+      redirectedToSignIn = landed
     }
 
     for (const record of results) {
@@ -116,6 +127,7 @@ export async function crawlSite(seedUrl, opts) {
     seedUrl,
     siteOrigin: origin,
     redirectedOffSite,
+    redirectedToSignIn,
     crawledAt: opts.now().toISOString(),
     maxPages: opts.maxPages,
     pageCount: pages.length,
