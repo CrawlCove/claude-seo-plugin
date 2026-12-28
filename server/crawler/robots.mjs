@@ -9,6 +9,8 @@
  *   - `*` matches any run of characters and a trailing `$` anchors the end.
  */
 
+import { NO_LANGUAGE } from './fetchPage.mjs'
+
 /** What `ignoreRobots` produces: every URL allowed, nothing fetched. */
 export const ROBOTS_IGNORED = { isAllowed: () => true, status: null, source: 'ignored' }
 
@@ -73,7 +75,7 @@ async function fetchFollowingRedirects(url, opts) {
     try {
       res = await fetch(current, {
         redirect: 'manual',
-        headers: { 'user-agent': opts.userAgent },
+        headers: { 'user-agent': opts.userAgent, 'accept-language': NO_LANGUAGE },
         signal: controller.signal
       })
     } finally {

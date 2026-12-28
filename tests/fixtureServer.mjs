@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 
 /**
  * A tiny in-process HTTP server for crawler tests: no real network calls.
- * `routes` maps a path to { status?, headers?, body?, hang? }. An unknown path
+ * `routes` maps a path to { status?, headers?, body?, hang?, drop? } (drop: hang up on that many requests first). An unknown path
  * is a 404; a route with hang: true never answers.
  */
 export class FixtureServer {
@@ -10,7 +10,7 @@ export class FixtureServer {
     this.routes = new Map(Object.entries(routes))
     this.requests = []
     this.server = createServer((req, res) => {
-      this.requests.push({ url: req.url, userAgent: req.headers['user-agent'] })
+      this.requests.push({ url: req.url, userAgent: req.headers['user-agent'], language: req.headers['accept-language'] })
       const route = this.routes.get(req.url ?? '/')
       if (!route) {
         res.writeHead(404, { 'content-type': 'text/html' })
@@ -18,6 +18,7 @@ export class FixtureServer {
         return
       }
       if (route.hang) return
+      if (route.drop > 0) return void (route.drop--, req.socket.destroy())
       res.writeHead(route.status ?? 200, { 'content-type': 'text/html', ...route.headers })
       res.end(route.body ?? '')
     })

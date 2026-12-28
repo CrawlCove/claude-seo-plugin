@@ -70,6 +70,40 @@ describe('crawlSite', () => {
     assert.equal(server.requests.filter((r) => r.url !== '/robots.txt').length, 2)
   })
 
+  it('asks for no language, so a site that cannot read "*" answers', async () => {
+    server = new FixtureServer({
+      '/robots.txt': { body: '' },
+      '/': { body: '<html><head><title>T</title></head><body><a href="/about">About</a></body></html>' },
+      '/about': { body: '<html><head><title>A</title></head><body></body></html>' }
+    })
+    const base = await server.listen()
+    await crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    assert.deepEqual(server.requests.map((r) => `${r.url} ${r.language}`), ['/robots.txt ', '/ ', '/about '])
+  })
+
+  it('asks a silent page twice, and does not call a page that refused the crawler broken', async () => {
+    server = new FixtureServer({
+      '/': { body: '<html><head><title>T</title></head><body><a href="/slow">s</a><a href="/dead">d</a><a href="/members">m</a><a href="/f.pdf">p</a></body></html>' },
+      '/slow': { drop: 1, body: '<html><head><title>S</title></head><body></body></html>' },
+      '/dead': { drop: 9 },
+      '/members': { status: 403 },
+      '/f.pdf': { headers: { 'content-type': 'application/pdf' }, body: '%PDF' }
+    })
+    const base = await server.listen()
+    const result = await crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    assert.deepEqual(result.pages[0].brokenInternalLinks, [base + '/dead'])
+    assert.equal(result.pages.find((p) => p.url === base + '/slow').statusCode, 200)
+    assert.deepEqual(result.summary, { brokenLinks: 1, missingTitles: 0, noindex: 0, redirectChains: 0 })
+  })
+
+  it('reads a title in the encoding the page is written in', async () => {
+    const latin1 = Buffer.from('<html><head><meta charset="iso-8859-1"><title>Caf\u00e9 cr\u00e8me</title></head><body></body></html>', 'latin1')
+    server = new FixtureServer({ '/': { body: latin1 } })
+    const base = await server.listen()
+    const result = await crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    assert.equal(result.pages[0].title, 'Caf\u00e9 cr\u00e8me')
+  })
+
   it('marks a noindex page indexable=false, and flags links pointing at broken pages', async () => {
     server = new FixtureServer({
       '/': { body: '<html><body><a href="/broken">Broken</a><a href="/noindexed">Noindexed</a></body></html>' },
@@ -83,7 +117,7 @@ describe('crawlSite', () => {
     const noindexed = result.pages.find((p) => p.url === base + '/noindexed')
 
     assert.deepEqual(home.brokenInternalLinks, [base + '/broken'])
-    assert.deepEqual(result.summary, { brokenLinks: 2, missingTitles: 3, noindex: 1, redirectChains: 0 })
+    assert.deepEqual(result.summary, { brokenLinks: 1, missingTitles: 2, noindex: 1, redirectChains: 0 })
     assert.equal(broken.statusCode, 404)
     assert.equal(broken.indexable, false)
     assert.equal(noindexed.robotsMeta, 'noindex')
