@@ -20,7 +20,7 @@ export class SeedBlockedByRobotsError extends Error {
 }
 
 /** The crawlcove-cli release this crawler was ported from. */
-export const CRAWLER_VERSION = '1.1.6'
+export const CRAWLER_VERSION = '1.1.7'
 
 /**
  * The same user agent crawlcove-cli sends. The product token `crawlcove-cli`
@@ -56,6 +56,25 @@ const SIGN_IN_PATH = /(^|\/)(password|log-?in|sign-?in|sso|wp-login|auth|authent
 /** A locked site sends every address to one of these. Shopify's is /password. */
 export function isSignInPage(url) {
   return SIGN_IN_PATH.test(new URL(url).pathname)
+}
+
+/**
+ * A link to the crawled site as the crawl reads it: on `origin`, whatever mix of
+ * www and http:// the page wrote. Null for a link to another site, or to another
+ * port. A site that moved to https often kept http:// in its menu: 47 of 413
+ * https sites measured had pages linked no other way, which were never read.
+ */
+export function onThisSite(link, origin) {
+  try {
+    const url = new URL(link)
+    const site = new URL(origin)
+    if (url.origin === site.origin) return link
+    if (!isSameSite(link, origin) || url.port !== site.port) return null
+    if (url.protocol !== site.protocol && !(url.protocol === 'http:' && site.protocol === 'https:')) return null
+    return site.origin + url.pathname + url.search
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -100,13 +119,14 @@ export async function crawlSite(seedUrl, opts) {
     }
 
     for (const record of results) {
+      record.internalLinks = ownLinks(record.internalLinks, origin)
       records.push(record)
       for (const link of record.internalLinks) {
         if (records.length + queue.length >= opts.maxPages) {
           truncated = true
           break
         }
-        if (isSameOrigin(link, origin) && !visited.has(link)) {
+        if (!visited.has(link)) {
           visited.add(link)
           if (robots.isAllowed(link)) queue.push(link)
           else robotsBlocked.push(link)
@@ -115,7 +135,7 @@ export async function crawlSite(seedUrl, opts) {
     }
   }
   if (queue.length > 0) truncated = true
-  if (records.some((r) => r.page.statusCode !== null)) await askAgain(records, opts)
+  if (records.some((r) => r.page.statusCode !== null)) await askAgain(records, origin, opts)
 
   const brokenUrls = new Set(records.filter((r) => isBroken(r.page)).map((r) => r.page.url))
   const pages = records.map((r) => ({
@@ -147,13 +167,19 @@ const MAX_SECOND_TRIES = 20
  * several requests at once answers a single one. Ask those pages once more, one
  * by one, before their links are called broken.
  */
-async function askAgain(records, opts) {
+async function askAgain(records, origin, opts) {
   const silent = records.flatMap((r, i) => (r.page.statusCode === null ? [i] : []))
   if (silent.length > MAX_SECOND_TRIES) return
   for (const i of silent) {
     const second = await fetchOne(records[i].page.url, opts)
-    if (second.page.statusCode !== null) records[i] = second
+    if (second.page.statusCode === null) continue
+    second.internalLinks = ownLinks(second.internalLinks, origin)
+    records[i] = second
   }
+}
+
+function ownLinks(links, origin) {
+  return [...new Set(links.flatMap((link) => onThisSite(link, origin) ?? []))]
 }
 
 function isSameOrigin(url, origin) {

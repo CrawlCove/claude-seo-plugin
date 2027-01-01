@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.7 (2027-01-01)
+
+- A link the site writes to itself with `http://`, or with or without `www`, is followed at the site's own
+  address. It used to be taken for another site's, so the page was never read and a broken one never
+  reported. Same change as [seo-crawler-cli](https://github.com/CrawlCove/seo-crawler-cli) 1.2.11.
+
 ## 1.1.6 (2026-12-28)
 
 - A site that sends the crawler to its own sign-in page, or a locked shop's `/password`, is no longer reported as
