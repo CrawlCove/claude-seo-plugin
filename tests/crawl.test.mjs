@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 
-import { crawlSite, DEFAULT_CRAWL_OPTIONS, DEFAULT_USER_AGENT, SeedBlockedByRobotsError } from '../server/crawler/crawl.mjs'
+import { crawlSite, DEFAULT_CRAWL_OPTIONS, DEFAULT_USER_AGENT, onThisSite, SeedBlockedByRobotsError } from '../server/crawler/crawl.mjs'
 import { FixtureServer } from './fixtureServer.mjs'
 
 const NOW = () => new Date('2026-09-24T09:00:00.000Z')
@@ -239,4 +239,19 @@ describe('crawlSite', () => {
     const asked = await crawlSite(base + '/password', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
     assert.equal(asked.redirectedToSignIn, null)
   })
+})
+
+describe('onThisSite', () => {
+  for (const [link, read] of [
+    ['https://www.e.com/a?b=1', 'https://www.e.com/a?b=1'],
+    ['http://www.e.com/a?b=1', 'https://www.e.com/a?b=1'],
+    ['http://e.com/a', 'https://www.e.com/a'],
+    ['https://e.com/a', 'https://www.e.com/a'],
+    ['https://blog.e.com/a', null],
+    ['http://other.com/', null],
+    ['http://www.e.com:8080/a', null],
+    ['mailto:a@e.com', null]
+  ]) it(link, () => assert.equal(onThisSite(link, 'https://www.e.com'), read))
+
+  it('does not turn https into http', () => assert.equal(onThisSite('https://e.com/a', 'http://e.com'), null))
 })
